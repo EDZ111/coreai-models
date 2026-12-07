@@ -3,7 +3,9 @@
 // Use of this source code is governed by a BSD-3-clause license that can
 // be found in the LICENSE file or at https://opensource.org/licenses/BSD-3-Clause
 
+#if canImport(CoreAI)
 import CoreAI
+#endif
 import CoreAIShared
 import Foundation
 
@@ -51,6 +53,7 @@ protocol Program: Sendable {
     func run(function: String, inputs: [String: HostTensor]) async throws -> [String: HostTensor]
 }
 
+#if canImport(CoreAI)
 /// A `Program` over a Core AI model specialized for one compute unit. Functions load on first use.
 actor CoreAIProgram: Program {
     let url: URL
@@ -154,6 +157,8 @@ actor CoreAIProgram: Program {
     }
 }
 
+#endif
+
 /// One `Program` per asset and compute unit, shared by the components that name it.
 struct ProgramCache: Sendable {
     /// Makes and loads the program of a component's asset.
@@ -179,8 +184,12 @@ struct ProgramCache: Sendable {
 
     /// A factory of loaded `CoreAIProgram`s on the component's first compute unit.
     static let coreAI: Factory = { url, component in
+        #if canImport(CoreAI)
         try await InstrumentsProfiler.profile(InstrumentsProfiler.beginModelLoad(name: component.asset)) {
             try await CoreAIProgram(url: url, unit: component.computeUnits[0])
         }
+        #else
+        throw EmbeddingError.programFailed("\(url.lastPathComponent): Core AI is not available on this platform")
+        #endif
     }
 }

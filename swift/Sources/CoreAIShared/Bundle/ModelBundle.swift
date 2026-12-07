@@ -3,7 +3,9 @@
 // Use of this source code is governed by a BSD-3-clause license that can
 // be found in the LICENSE file or at https://opensource.org/licenses/BSD-3-Clause
 
+#if canImport(CoreAI)
 import CoreAI
+#endif
 import Foundation
 
 /// In-memory representation of a model bundle directory (`metadata.json` + assets).
@@ -93,9 +95,11 @@ public struct ModelBundle: Sendable {
             guard FileManager.default.fileExists(atPath: url.path) else {
                 throw BundleError.missingAsset(key: key, url: url)
             }
+            #if canImport(CoreAI)
             guard AIModelAsset.isValid(at: url) else {
                 throw BundleError.invalidModelAsset(key: key, url: url)
             }
+            #endif
         }
         for (key, filename) in auxiliaryAssets {
             let url = bundlePath.appending(path: filename)
@@ -160,9 +164,11 @@ public struct ModelBundle: Sendable {
         // A model bundle is a *directory* (metadata.json + models + tokenizer).
         // If url points directly at a Core AI model (instead of directory),
         // fail with actionable guidance.
+        #if canImport(CoreAI)
         if AIModelAsset.isValid(at: url) {
             throw BundleError.pointedAtModelAsset(url)
         }
+        #endif
         let metadataURL = url.appending(path: "metadata.json")
         guard FileManager.default.fileExists(atPath: metadataURL.path) else {
             throw BundleError.missingMetadata(metadataURL)
